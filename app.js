@@ -1,4 +1,4 @@
-// Stan app (v1.1, Dec 18, 2026) — the portal as a phone app at stan.bgrmdev.com
+// Stan app (v1.2, Dec 18, 2026) — the portal as a phone app at stan.bgrmdev.com
 // Loads each portal page from n8n (Stan – Portal, webhook "portal") and shows it here, full screen, outside n8n's sandbox.
 // - Your personal link (…/?k=…) is remembered on this phone, and so is your login (the same token as the browser's
 //   cookie, from your PIN). A new PIN logs the app out too.
@@ -123,19 +123,52 @@
     } catch (e) { return t; }
   }
   // ---- what each page gets first: app icon/name for "Add to Home Screen", and the bridge to n8n for its requests
+  // v1.2 (Romain, Dec 18: tabs slow in the app): the bridge also lets the page's own tab preloading work (bg=1 → n8n,
+  //   answer taken out of n8n's frame and given the same bridge), and starts that preloading by itself (phones have
+  //   no mouse-over), one tab after another, 0.7 s after the page shows. A tap on a preloaded tab then opens at once.
+  function bridge(C) {
+    var W = window;
+    if (W.__stanBridge) {                             // the page was rewritten in place (a preloaded tab): keep the first
+      if (W.__stanWarm) document.addEventListener('DOMContentLoaded', W.__stanWarm);   // bridge, preload again
+      return;
+    }
+    W.__stanBridge = 1;
+    var me = document.currentScript ? document.currentScript.outerHTML : '';
+    var of = W.fetch.bind(W);
+    var unwrap = function (t) {
+      if (!/<iframe[^>]*srcdoc=/i.test(t.slice(0, 4000))) return t;
+      try { var f = new DOMParser().parseFromString(t, 'text/html').querySelector('iframe[srcdoc]'); return f ? f.getAttribute('srcdoc') : t; } catch (e) { return t; }
+    };
+    var inject = function (h) { var m = h.match(/<head[^>]*>/i); return m ? h.replace(m[0], m[0] + C.meta + me) : C.meta + me + h; };
+    var opt = function (o) { return Object.assign({}, o || {}, { credentials: 'omit' }); };
+    W.fetch = function (u, o) {
+      var s = typeof u === 'string' ? u : (u && u.url) || '';
+      if (s.indexOf(C.app) === 0 && s.indexOf('?') > 0) {
+        var p = new URLSearchParams(s.slice(s.indexOf('?') + 1));
+        if (!p.get('k')) p.set('k', C.k);
+        p.set('shell', '1'); p.set('app', C.app); if (C.ck) p.set('ck', C.ck);
+        var go = of(C.n8n + '?' + p.toString(), opt(o));
+        if (p.get('bg') !== '1') return go;
+        return go.then(function (r) { return r.text().then(function (t) {
+          return new Response(inject(unwrap(t)), { status: r.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }); });
+      }
+      if (s === C.app || s === C.app + 'index.html') return of(C.n8n + '?shell=1&app=' + encodeURIComponent(C.app) + (C.ck ? '&ck=' + encodeURIComponent(C.ck) : ''), opt(o));
+      return of(u, o);
+    };
+    // preload the other tabs (the page's own script does the work on "mouseenter")
+    var warm = function () {
+      var links = [].slice.call(document.querySelectorAll('nav.tabs a[href]'));
+      links.forEach(function (a, i) { setTimeout(function () { try { a.dispatchEvent(new Event('mouseenter')); } catch (e) {} }, 700 + i * 1500); });
+    };
+    W.__stanWarm = warm;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', warm); else setTimeout(warm, 0);
+  }
+  var META = '<link rel="manifest" href="' + APP + 'manifest.webmanifest"><link rel="apple-touch-icon" href="' + APP + 'icon-180.png">' +
+    '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stan">' +
+    '<meta name="theme-color" content="#F6F5F1"><style>body{padding-bottom:env(safe-area-inset-bottom)}</style>';
   function inject(html) {
-    var cfg = JSON.stringify({ n8n: N8N, app: APP, k: key, ck: ck }).replace(/</g, '\\u003c');
-    var head = '<link rel="manifest" href="' + APP + 'manifest.webmanifest"><link rel="apple-touch-icon" href="' + APP + 'icon-180.png">' +
-      '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stan">' +
-      '<meta name="theme-color" content="#F6F5F1"><style>body{padding-bottom:env(safe-area-inset-bottom)}</style>' +
-      '<script>(function(){var C=' + cfg + ',W=window,of=W.fetch.bind(W);' +
-      'W.fetch=function(u,o){var s=typeof u==="string"?u:(u&&u.url)||"";' +
-      'if(s.indexOf(C.app)===0&&s.indexOf("?")>0){var p=new URLSearchParams(s.slice(s.indexOf("?")+1));' +
-      'if(p.get("bg")==="1")return Promise.reject(new Error("no background loads in the app"));' +
-      'if(!p.get("k"))p.set("k",C.k);p.set("shell","1");p.set("app",C.app);if(C.ck)p.set("ck",C.ck);' +
-      'return of(C.n8n+"?"+p.toString(),Object.assign({},o||{},{credentials:"omit"}));}' +
-      'if(s===C.app||s===C.app+"index.html"){return of(C.n8n+"?shell=1&app="+encodeURIComponent(C.app)+(C.ck?"&ck="+encodeURIComponent(C.ck):""),Object.assign({},o||{},{credentials:"omit"}));}' +
-      'return of(u,o);};})();<\/script>';
+    var cfg = JSON.stringify({ n8n: N8N, app: APP, k: key, ck: ck, meta: META }).replace(/</g, '\\u003c');
+    var head = META + '<script>(' + bridge.toString() + ')(' + cfg + ');<\/script>';
     var m = html.match(/<head[^>]*>/i);
     return m ? html.replace(m[0], m[0] + head) : head + html;
   }
