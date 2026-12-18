@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Stan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F6F5F1">
+<style>
+html,body{margin:0;background:#F6F5F1;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;color:#1C1C1A}
+.box{max-width:360px;margin:12vh auto 0;background:#fff;border:1px solid #E2E0D9;border-radius:14px;padding:28px 24px;box-sizing:border-box}
+@media (max-width:420px){.box{margin:8vh 16px 0}}
+.logo{width:56px;height:56px;border-radius:13px;display:block;margin:0 0 16px}
+h1{font-size:20px;margin:0 0 6px}p{color:#5E5E58;font-size:14px;line-height:1.5;margin:0 0 14px}
+label{display:block;font-size:13px;color:#3D3D39;margin:14px 0 6px}
+input.pin{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:.3em;padding:12px;border:1px solid #D5D3CB;border-radius:10px;text-align:center}
+input.link{width:100%;box-sizing:border-box;font-size:14px;padding:12px;border:1px solid #D5D3CB;border-radius:10px}
+input.user{position:absolute;left:-9999px;width:1px;height:1px}
+button{width:100%;margin-top:18px;min-height:48px;border:0;border-radius:10px;background:#1C1C1A;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button[disabled]{opacity:.6}
+.err{color:#A32D2D;font-size:13px;margin-top:12px}.small{font-size:13px;color:#8A8A84;margin:16px 0 0;text-align:center}
+.small a,.small button.l{color:#5E5E58;background:none;border:0;font-size:13px;text-decoration:underline;width:auto;min-height:0;margin:0;padding:0;font-weight:400}
+.spin{width:28px;height:28px;border:3px solid #E2E0D9;border-top-color:#1C1C1A;border-radius:50%;margin:40vh auto 0;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div id="app" role="status" aria-live="polite"><div class="spin" aria-label="Loading"></div></div>
+<script src="app.js"></script>
+</body>
+</html>
