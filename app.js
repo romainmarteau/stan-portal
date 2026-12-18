@@ -1,4 +1,4 @@
-// Stan app (v1, Dec 18, 2026) — the portal as a phone app at portal.bgrmdev.com
+// Stan app (v1.1, Dec 18, 2026) — the portal as a phone app at stan.bgrmdev.com
 // Loads each portal page from n8n (Stan – Portal, webhook "portal") and shows it here, full screen, outside n8n's sandbox.
 // - Your personal link (…/?k=…) is remembered on this phone, and so is your login (the same token as the browser's
 //   cookie, from your PIN). A new PIN logs the app out too.
@@ -8,11 +8,23 @@
 (function () {
   'use strict';
   var N8N = 'https://bgrm-stan.app.n8n.cloud/webhook/portal';
-  var APP = location.origin + location.pathname.replace(/[^/]*$/, '');   // this app's folder, e.g. https://portal.bgrmdev.com/
+  var APP = location.origin + location.pathname.replace(/[^/]*$/, '');   // this app's folder, e.g. https://stan.bgrmdev.com/
+  // v1.1: the login is kept twice on the phone (storage + a 1-year cookie on this site), like the browser's 1-year cookie
+  var CK = function (k) { return 'stan_' + k.replace(/[^a-z]/gi, ''); };
   var LS = {
-    get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
-    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+    get: function (k) {
+      var v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) {}
+      if (!v) { var m = document.cookie.match(new RegExp('(?:^|; )' + CK(k) + '=([^;]*)')); if (m) { v = decodeURIComponent(m[1]); try { localStorage.setItem(k, v); } catch (e) {} } }
+      return v;
+    },
+    set: function (k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+      document.cookie = CK(k) + '=' + encodeURIComponent(v) + '; Max-Age=31536000; Path=/; Secure; SameSite=Lax';
+    },
+    del: function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+      document.cookie = CK(k) + '=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+    }
   };
   var root = document.getElementById('app');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
